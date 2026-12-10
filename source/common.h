@@ -7,6 +7,13 @@ typedef struct { f32 x, y; } Vector2f;
 typedef struct { int x, y; } Vector2i;
 typedef struct { f32 x, y, w, h; } Rectf;
 
+typedef struct {
+    int channel;
+    ir_t uncorrected_cursor;
+    Vector2f cursor;
+    expansion_t expansion;
+} Wiimote;
+
 #define ENTITIES_SPRITE_W 7  /* Number of tile horizontally */
 #define ENTITIES_SPRITE_H 7  /* Number of tile vertically */
 

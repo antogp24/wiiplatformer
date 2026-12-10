@@ -43,6 +43,7 @@
 
 // Constants.
 
+#define INTRO false
 #define MAX_PLAYER_HEARTS 3
 #define MAX_PLAYER_DASHES 2
 #define MAX_PLAYER_PUFFS 3
@@ -104,8 +105,9 @@ int main(int argc, char **argv)
 	ASND_Init();
 
     u64 time = 0;
-    ir_t wiimoteP1;
-    expansion_t wiimote_expansion;
+
+    Wiimote P1 = {0};
+    P1.channel = WPAD_CHAN_0;
 
     Player player = {0};
     player.hearts = MAX_PLAYER_HEARTS;
@@ -141,7 +143,7 @@ int main(int argc, char **argv)
 	// PlayOgg(boing_ogg, boing_ogg_size, 0, OGG_ONE_TIME);
 	// PlayOgg(coin_ogg, coin_ogg_size, 0, OGG_ONE_TIME);
 
-#if 0  /* Intro gets annoying for developing the game */
+#if INTRO  
     for (int i = 0; i <= 255; i += 1) {
         GRRLIB_FillScreen(PICO8_BLUE);
         GRRLIB_Printf(screenW/2-array_size("Made with")*tex_font->tilew, 160, tex_font, (PICO8_WHITE&0xFFFFFF00)|i, 2, "Made with");
@@ -162,17 +164,20 @@ int main(int argc, char **argv)
         time += 1;
 
         WPAD_ScanPads();
-        WPAD_SetVRes(WPAD_CHAN_0, screenW, screenH);
-        WPAD_IR(WPAD_CHAN_0, &wiimoteP1);
-        WPAD_Expansion(WPAD_CHAN_0, &wiimote_expansion);
+        WPAD_SetVRes(P1.channel, screenW, screenH);
+        WPAD_IR(P1.channel, &P1.uncorrected_cursor);
+        WPAD_Expansion(P1.channel, &P1.expansion);
 
-        switch (wiimote_expansion.type) {
+        switch (P1.expansion.type) {
             case EXP_NONE:    break;
             case EXP_CLASSIC: break;
         }
 
         // Viewport IR correction.
-        Vector2i P1 = {wiimoteP1.sx - 200, wiimoteP1.sy - 213};
+        P1.cursor = (Vector2f) {
+            P1.uncorrected_cursor.sx - 200,
+            P1.uncorrected_cursor.sy - 213,
+        };
 
         const u32 wpaddown = WPAD_ButtonsDown(0);
         const u32 wpadheld = WPAD_ButtonsHeld(0);
@@ -327,6 +332,7 @@ int main(int argc, char **argv)
                 }
             }
         }
+        clouds_update_deleted(&player.clouds, &player.particles, time);
 
         // Opening menus.
         if (wpaddown & WPAD_BUTTON_MINUS) {
@@ -363,7 +369,7 @@ int main(int argc, char **argv)
                 f32 y = SCALE;
                 GRRLIB_DrawImg(x, y, tex_heart, 0, SCALE, SCALE, 0xFFFFFFFF);
             }
-            GRRLIB_DrawImg(P1.x, P1.y, tex_cursor, 0, 1, 1, 0xFFFFFFFF);
+            GRRLIB_DrawImg(P1.cursor.x, P1.cursor.y, tex_cursor, 0, 1, 1, 0xFFFFFFFF);
         }
         GRRLIB_Render();
     }
